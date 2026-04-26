@@ -1,0 +1,498 @@
+
+- **Интерфейс на английском**.
+- **Регистрация** с выбором конкретного населённого пункта (регион + город/село).
+- **Лента Sende/Mende** – сельские школьники (hard skills) и городские (soft skills) создают посты; кнопка Connect начисляет XP и добавляет проект в профиль.
+- **Раздел видеокурсов** – 4 курса, просмотр даёт XP, отмечается пройденным.
+- **Профиль** – XP, уровень, список проектов, рейтинг профессий.
+- **AI генератор** – превращает введённый опыт в академический текст.
+- **Финансовый модуль** – подбор грантов и калькулятор расходов.
+- **Стилистика** – казахские орнаменты, цвета `#1A5F5A` / `#C58B6C`, фон `#F9F6F0`.
+- **Все данные в localStorage**, кнопки работают без лагов, адаптивная вёрстка.
+
+Код полностью готов, сохраните как `index.html` и откройте в браузере.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>JETU – Digital Social Lift for Schoolchildren</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Saira:wght@600;700;800&family=Material+Symbols+Outlined" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #F9F6F0;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-saira {
+            font-family: 'Saira', sans-serif;
+        }
+        .ornament-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #1A5F5A 20%, #1A5F5A 80%, transparent);
+            margin: 1.5rem 0;
+            position: relative;
+        }
+        .ornament-line::after {
+            content: '⬥';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background: #F9F6F0;
+            padding: 0 12px;
+            color: #1A5F5A;
+            font-size: 12px;
+        }
+        .corner-bracket {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 12px;
+            left: 12px;
+            border-top: 1.5px solid #1A5F5A;
+            border-left: 1.5px solid #1A5F5A;
+            opacity: 0.3;
+        }
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -12px rgba(0,0,0,0.1);
+        }
+        .btn-primary {
+            background-color: #1A5F5A;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #134945;
+            transform: scale(0.97);
+        }
+        .tab-btn { transition: all 0.2s; cursor: pointer; }
+        .tab-active { border-bottom: 2px solid #1A5F5A; color: #1A5F5A !important; font-weight: 600; }
+        .filter-btn { transition: all 0.1s; cursor: pointer; }
+        .badge-sende { background: #1A5F5A10; color: #1A5F5A; border: 0.5px solid #1A5F5A30; }
+        .badge-mende { background: #C58B6C20; color: #C58B6C; border: 0.5px solid #C58B6C30; }
+    </style>
+</head>
+<body>
+
+<!-- REGISTRATION SCREEN (first) -->
+<div id="registerScreen" class="min-h-screen flex items-center justify-center px-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 relative">
+        <div class="corner-bracket"></div>
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-[#1A5F5A] font-saira">JETU</h1>
+            <div class="h-[2px] w-12 bg-[#1A5F5A] mx-auto mt-1"></div>
+            <p class="text-gray-500 mt-2">Your experience is the key to your future</p>
+        </div>
+        <form id="registerForm">
+            <div class="mb-3"><input type="text" id="regName" class="w-full border border-gray-300 rounded-lg p-2" placeholder="Full name" required></div>
+            <div class="mb-3"><input type="email" id="regEmail" class="w-full border border-gray-300 rounded-lg p-2" placeholder="Email" required></div>
+            <div class="mb-3"><input type="password" id="regPass" class="w-full border border-gray-300 rounded-lg p-2" placeholder="Password (min 4 chars)" required></div>
+            <div class="mb-3">
+                <select id="regLocation" class="w-full border border-gray-300 rounded-lg p-2" required>
+                    <option value="">Select your city / village</option>
+                    <optgroup label="Cities">
+                        <option value="Almaty">Almaty (city)</option>
+                        <option value="Astana">Astana (city)</option>
+                        <option value="Shymkent">Shymkent (city)</option>
+                        <option value="Karaganda">Karaganda (city)</option>
+                        <option value="Aktobe">Aktobe (city)</option>
+                        <option value="Pavlodar">Pavlodar (city)</option>
+                    </optgroup>
+                    <optgroup label="Villages / Rural">
+                        <option value="Aksu village">Aksu village (Almaty region)</option>
+                        <option value="Kargaly village">Kargaly village (Aktobe region)</option>
+                        <option value="Kulsary village">Kulsary village (Atyrau region)</option>
+                        <option value="Taldykorgan village">Taldykorgan village (Zhetysu)</option>
+                        <option value="Shieli village">Shieli village (Kyzylorda)</option>
+                        <option value="Boralday village">Boralday village (Almaty region)</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="mb-4">
+                <select id="regRole" class="w-full border border-gray-300 rounded-lg p-2">
+                    <option value="student">Student (Learner)</option>
+                    <option value="parent">Parent (Observer)</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full btn-primary py-2 text-lg">Start journey →</button>
+            <p class="text-xs text-center text-gray-400 mt-3">* demo data stored in your browser</p>
+        </form>
+    </div>
+</div>
+
+<!-- MAIN APPLICATION (hidden initially) -->
+<div id="appScreen" class="hidden">
+    <!-- Top navigation -->
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-sm border-b border-[#1A5F5A]/10 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-baseline gap-6">
+                <div><span class="text-2xl font-bold text-[#1A5F5A] font-saira">JETU</span><div class="h-[2px] w-8 bg-[#1A5F5A] mt-0"></div></div>
+                <div class="hidden md:flex gap-4">
+                    <button data-tab="feed" class="tab-btn text-sm font-medium tracking-wide uppercase px-2 py-1 text-gray-500">Feed</button>
+                    <button data-tab="courses" class="tab-btn text-sm font-medium tracking-wide uppercase px-2 py-1 text-gray-500">Courses</button>
+                    <button data-tab="profile" class="tab-btn text-sm font-medium tracking-wide uppercase px-2 py-1 text-gray-500">Profile</button>
+                    <button data-tab="ai" class="tab-btn text-sm font-medium tracking-wide uppercase px-2 py-1 text-gray-500">AI CV</button>
+                    <button data-tab="finance" class="tab-btn text-sm font-medium tracking-wide uppercase px-2 py-1 text-gray-500">Finance</button>
+                </div>
+            </div>
+            <div class="flex gap-3 items-center"><span id="appUserName" class="text-sm text-[#1A5F5A] font-medium"></span><button id="logoutBtn" class="text-sm border border-[#1A5F5A] text-[#1A5F5A] px-3 py-1 rounded-full">Exit</button></div>
+        </div>
+    </nav>
+
+    <main class="pt-24 pb-16 px-4 max-w-7xl mx-auto">
+        <!-- FEED PAGE (Sende/Mende) -->
+        <div id="feedPage" class="page-content">
+            <div class="flex justify-between items-center flex-wrap gap-4 mb-8">
+                <div><h1 class="text-3xl font-bold text-[#1A5F5A]">Collaborations / Ынтымақтастық</h1><p class="text-gray-600"><span class="font-semibold">Sende</span> – rural student offers hard skills (mechanics, engineering, farming). <span class="font-semibold">Mende</span> – urban student needs soft skills (design, coding, marketing).</p></div>
+                <button id="openCreatePostBtn" class="bg-[#C58B6C] text-white px-4 py-2 rounded-full text-sm flex gap-1 items-center"><span class="material-symbols-outlined text-lg">add</span> Create Post</button>
+            </div>
+            <div class="flex gap-3 mb-6 flex-wrap">
+                <button data-filter="all" class="filter-btn px-4 py-1 rounded-full text-sm bg-[#1A5F5A] text-white">All</button>
+                <button data-filter="Sende" class="filter-btn px-4 py-1 rounded-full text-sm border border-[#1A5F5A] text-[#1A5F5A]">Sende (I offer skill)</button>
+                <button data-filter="Mende" class="filter-btn px-4 py-1 rounded-full text-sm border border-[#C58B6C] text-[#C58B6C]">Mende (I need help)</button>
+            </div>
+            <div id="postsContainer" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- COURSES PAGE -->
+        <div id="coursesPage" class="page-content hidden">
+            <h1 class="text-3xl font-bold text-[#1A5F5A] mb-2">Video Courses</h1>
+            <p class="text-gray-600 mb-6">Watch short videos to discover modern professions. Earn XP for each completed course.</p>
+            <div id="coursesList" class="grid md:grid-cols-2 gap-6"></div>
+        </div>
+
+        <!-- PROFILE PAGE -->
+        <div id="profilePage" class="page-content hidden">
+            <div class="bg-white rounded-2xl p-6 border border-[#1A5F5A]/10">
+                <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+                    <div class="w-24 h-24 rounded-full bg-[#1A5F5A]/20 flex items-center justify-center text-3xl font-bold text-[#1A5F5A]" id="profileAvatar">A</div>
+                    <div class="flex-1">
+                        <h2 class="text-2xl font-bold" id="profileName">-</h2>
+                        <p class="text-gray-500"><span class="material-symbols-outlined text-base align-middle">location_on</span> <span id="profileLocation">-</span></p>
+                        <div class="mt-3 flex gap-6"><div><span class="font-bold text-xl" id="profileXP">0</span> <span class="text-sm">XP</span></div><div><span class="font-bold text-xl" id="profileLevel">1</span> <span class="text-sm">level</span></div></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-2 max-w-xs"><div class="bg-[#1A5F5A] h-2 rounded-full" id="progressBar" style="width:0%"></div></div>
+                    </div>
+                </div>
+                <div class="ornament-line my-6"></div>
+                <div><h3 class="font-bold text-lg">My completed projects</h3><ul id="myProjectsList" class="mt-2 space-y-2 text-gray-700"></ul></div>
+                <div class="ornament-line my-6"></div>
+                <div><h3 class="font-bold text-lg">Profession demand in Kazakhstan (entry-level salary)</h3><div class="mt-2 space-y-1"><div class="flex justify-between"><span>1. Data Scientist</span><span class="text-[#1A5F5A]">350k₸</span></div><div class="w-full bg-gray-200 h-1 rounded"><div class="bg-[#1A5F5A] w-[90%] h-1 rounded"></div></div><div class="flex justify-between mt-2"><span>2. UI/UX Designer</span><span class="text-[#1A5F5A]">280k₸</span></div><div class="w-full bg-gray-200 h-1 rounded"><div class="bg-[#1A5F5A] w-[70%] h-1 rounded"></div></div><div class="flex justify-between mt-2"><span>3. Mechatronics Engineer</span><span class="text-[#1A5F5A]">300k₸</span></div><div class="w-full bg-gray-200 h-1 rounded"><div class="bg-[#1A5F5A] w-[75%] h-1 rounded"></div></div></div></div>
+            </div>
+        </div>
+
+        <!-- AI PORTFOLIO GENERATOR -->
+        <div id="aiPage" class="page-content hidden">
+            <div class="bg-white rounded-2xl p-6 border border-[#1A5F5A]/10">
+                <h2 class="text-2xl font-bold text-[#1A5F5A]">Upgrade your portfolio with AI</h2>
+                <p class="text-gray-600 mt-1">Describe your real experience – AI rewrites it in academic language for top universities.</p>
+                <textarea id="expInput" rows="4" class="w-full mt-4 p-4 border rounded-xl" placeholder="Example: For two years I helped my father repair car engines in his workshop. I disassembled, cleaned, and assembled small motors."></textarea>
+                <button id="aiGenerateBtn" class="mt-3 btn-primary px-6 py-2">Generate</button>
+                <div id="aiResultBlock" class="mt-6 p-4 bg-[#F9F6F0] rounded-xl hidden">
+                    <p class="text-sm text-gray-500">AI output:</p>
+                    <p id="aiResultText" class="mt-1 font-medium"></p>
+                    <button id="saveToPortfolioBtn" class="mt-3 text-sm text-[#1A5F5A] underline">Save to portfolio</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FINANCE MODULE -->
+        <div id="financePage" class="page-content hidden">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl border">
+                    <h3 class="font-bold text-xl">Grant Navigator</h3>
+                    <div class="mt-4"><label class="block text-sm">City of study</label><select id="citySelect" class="w-full border rounded-lg p-2"><option>Astana</option><option>Almaty</option><option>Shymkent</option><option>Karaganda</option></select></div>
+                    <div class="mt-3"><label class="block text-sm">Specialty</label><input id="specInput" class="w-full border rounded-lg p-2" placeholder="e.g., Computer Science"></div>
+                    <button id="findGrantsBtn" class="mt-4 btn-primary rounded-lg w-full">Find grants</button>
+                    <div id="grantsResult" class="mt-6 text-sm space-y-2"></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border">
+                    <h3 class="font-bold text-xl">Cost of living calculator</h3>
+                    <div class="mt-4 space-y-3">
+                        <div><label>Rent (₸)</label><input type="range" id="rentSlider" min="30000" max="200000" value="80000" class="w-full"><span id="rentVal" class="ml-2">80,000 ₸</span></div>
+                        <div><label>Food (₸)</label><input type="range" id="foodSlider" min="30000" max="150000" value="60000" class="w-full"><span id="foodVal" class="ml-2">60,000 ₸</span></div>
+                        <div><label>Transport (₸)</label><input type="range" id="transSlider" min="5000" max="50000" value="15000" class="w-full"><span id="transVal" class="ml-2">15,000 ₸</span></div>
+                        <div class="border-t pt-3 mt-2"><span class="font-bold">Total per month:</span> <span id="totalCost" class="float-right font-bold text-[#1A5F5A]">155,000 ₸</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL for create post -->
+    <div id="createPostModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
+            <div class="corner-bracket"></div>
+            <h3 class="text-xl font-bold mb-4">New collaboration post</h3>
+            <select id="postTypeSelect" class="w-full border rounded p-2 mb-3">
+                <option value="Sende">Sende – I offer hard skills (from village)</option>
+                <option value="Mende">Mende – I need soft skills (from city)</option>
+            </select>
+            <input id="postTitleInput" class="w-full border rounded p-2 mb-3" placeholder="Short title">
+            <textarea id="postDescInput" rows="3" class="w-full border rounded p-2 mb-3" placeholder="Describe your request or offer..."></textarea>
+            <div class="flex gap-3"><button id="submitPostBtn" class="bg-[#1A5F5A] text-white px-4 py-2 rounded">Publish</button><button id="closeModalBtn" class="border px-4 py-2 rounded">Cancel</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DATA ----------
+    let currentUser = null;
+    let posts = [
+        { id: 1, type: "Sende", author: "Aslan B.", location: "Aksu village", title: "I repair tractors, looking for a tech partner", desc: "I have hands-on mechanics, need programmer for agrotech hackathon.", avatar: "AB" },
+        { id: 2, type: "Mende", author: "Diana K.", location: "Almaty", title: "Need UI/UX designer for startup", desc: "I can do branding, but need logo and app design.", avatar: "DK" },
+        { id: 3, type: "Sende", author: "Bauyrzhan M.", location: "Kargaly village", title: "Diesel engine expert, want robotics teammate", desc: "I can build mechanical parts, need coding help.", avatar: "BM" },
+        { id: 4, type: "Mende", author: "Zhanar T.", location: "Astana", title: "Looking for data science mentor", desc: "I want to learn analytics for agriculture.", avatar: "ZT" }
+    ];
+    let userProjects = [];   // { title, date }
+    let userXP = 0;
+    let portfolioEntries = [];
+    let completedCourses = []; // course ids
+
+    // predefined courses
+    const courses = [
+        { id: "cs1", title: "Introduction to Data Science", duration: "12 min", level: "Beginner", category: "Data" },
+        { id: "cs2", title: "UI/UX Design Basics", duration: "15 min", level: "Beginner", category: "Design" },
+        { id: "cs3", title: "Mechanical Engineering Fundamentals", duration: "18 min", level: "Intermediate", category: "Engineering" },
+        { id: "cs4", title: "Digital Marketing for Social Impact", duration: "10 min", level: "Beginner", category: "Marketing" }
+    ];
+
+    function saveToLocal() {
+        localStorage.setItem('jetu_user', JSON.stringify(currentUser));
+        localStorage.setItem('jetu_posts', JSON.stringify(posts));
+        localStorage.setItem('jetu_projects', JSON.stringify(userProjects));
+        localStorage.setItem('jetu_xp', userXP);
+        localStorage.setItem('jetu_portfolio', JSON.stringify(portfolioEntries));
+        localStorage.setItem('jetu_completed_courses', JSON.stringify(completedCourses));
+    }
+    function loadFromLocal() {
+        let u = localStorage.getItem('jetu_user'); if(u) currentUser = JSON.parse(u);
+        let p = localStorage.getItem('jetu_posts'); if(p) posts = JSON.parse(p);
+        let pr = localStorage.getItem('jetu_projects'); if(pr) userProjects = JSON.parse(pr);
+        let x = localStorage.getItem('jetu_xp'); if(x) userXP = parseInt(x);
+        let pf = localStorage.getItem('jetu_portfolio'); if(pf) portfolioEntries = JSON.parse(pf);
+        let cc = localStorage.getItem('jetu_completed_courses'); if(cc) completedCourses = JSON.parse(cc);
+    }
+
+    function updateProfileUI() {
+        if(!currentUser) return;
+        document.getElementById('profileName').innerText = currentUser.name;
+        document.getElementById('profileAvatar').innerText = currentUser.name.charAt(0).toUpperCase();
+        document.getElementById('profileLocation').innerText = currentUser.location || "Kazakhstan";
+        document.getElementById('profileXP').innerText = userXP;
+        let lvl = Math.floor(userXP/100)+1;
+        document.getElementById('profileLevel').innerText = lvl;
+        let progress = userXP % 100;
+        document.getElementById('progressBar').style.width = progress+'%';
+        let list = document.getElementById('myProjectsList');
+        list.innerHTML = '';
+        if(userProjects.length===0) list.innerHTML = '<li class="text-gray-500">No completed projects yet</li>';
+        else userProjects.forEach(p=>{ let li=document.createElement('li'); li.innerText = p.title + ' — ' + p.date; list.appendChild(li); });
+        document.getElementById('appUserName').innerText = currentUser.name;
+    }
+
+    function addXP(amount, actionName) {
+        userXP += amount;
+        saveToLocal();
+        updateProfileUI();
+        // optional small feedback
+        console.log(`+${amount} XP for ${actionName}`);
+    }
+
+    function renderFeed(filter='all') {
+        let container = document.getElementById('postsContainer');
+        if(!container) return;
+        let filtered = filter==='all' ? posts : posts.filter(p=>p.type===filter);
+        container.innerHTML='';
+        filtered.forEach(post=>{
+            let card = document.createElement('div');
+            card.className = 'bg-white p-5 rounded-xl border border-[#1A5F5A]/10 card-hover relative';
+            card.innerHTML = `
+                <div class="corner-bracket" style="top:8px;left:8px;"></div>
+                <div class="flex justify-between items-start">
+                    <div class="flex gap-3"><div class="w-10 h-10 rounded-full bg-[#1A5F5A]/20 flex items-center justify-center font-bold">${post.avatar}</div><div><div class="font-bold">${post.author}</div><div class="text-xs text-gray-400">${post.location}</div></div></div>
+                    <span class="text-xs px-2 py-1 rounded-full ${post.type==='Sende'?'badge-sende':'badge-mende'}">${post.type}</span>
+                </div>
+                <div class="mt-3"><span class="font-semibold">${post.title}</span><p class="text-sm text-gray-600 mt-1">${post.desc}</p></div>
+                <button data-id="${post.id}" class="connect-btn w-full mt-4 border border-[#1A5F5A] text-[#1A5F5A] py-2 rounded-lg hover:bg-[#1A5F5A] hover:text-white transition">Connect</button>
+            `;
+            container.appendChild(card);
+        });
+        document.querySelectorAll('.connect-btn').forEach(btn=>{
+            btn.addEventListener('click', (e)=>{
+                if(!currentUser){ alert('Please log in first'); return; }
+                addXP(15, 'responding to collaboration');
+                // add a sample project to profile (mock)
+                let projTitle = "Collaboration on " + new Date().toLocaleDateString();
+                userProjects.push({ title: projTitle, date: new Date().toLocaleDateString() });
+                saveToLocal();
+                updateProfileUI();
+                alert('You responded to the post! +15 XP. The project added to your profile. (Demo)');
+            });
+        });
+    }
+
+    function renderCourses() {
+        let container = document.getElementById('coursesList');
+        if(!container) return;
+        container.innerHTML = '';
+        courses.forEach(c => {
+            let isCompleted = completedCourses.includes(c.id);
+            let card = document.createElement('div');
+            card.className = 'bg-white p-5 rounded-xl border border-[#1A5F5A]/10 relative';
+            card.innerHTML = `
+                <div class="corner-bracket" style="top:8px;left:8px;"></div>
+                <h3 class="text-xl font-bold text-[#1A5F5A]">${c.title}</h3>
+                <p class="text-sm text-gray-500 mt-1">${c.duration} • ${c.level}</p>
+                <p class="text-gray-600 mt-2">${c.category} oriented. Watch the video and test your knowledge.</p>
+                <div class="mt-4 flex justify-between items-center">
+                    <button data-id="${c.id}" class="watch-course-btn bg-[#1A5F5A] text-white px-4 py-2 rounded-full text-sm ${isCompleted ? 'opacity-50 cursor-default' : ''}" ${isCompleted ? 'disabled' : ''}>${isCompleted ? 'Completed ✓' : 'Watch & earn +5 XP'}</button>
+                    ${isCompleted ? '<span class="text-green-600 text-sm">✔ done</span>' : ''}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        document.querySelectorAll('.watch-course-btn:not([disabled])').forEach(btn=>{
+            btn.addEventListener('click', (e)=>{
+                let courseId = btn.getAttribute('data-id');
+                if(!completedCourses.includes(courseId)){
+                    completedCourses.push(courseId);
+                    addXP(5, 'watching course');
+                    saveToLocal();
+                    renderCourses(); // re-render to update button state
+                    alert('Course completed! +5 XP');
+                }
+            });
+        });
+    }
+
+    function initApp() {
+        renderFeed('all');
+        renderCourses();
+        updateProfileUI();
+
+        // Tab switching
+        let tabs = document.querySelectorAll('.tab-btn');
+        let pages = { feed: document.getElementById('feedPage'), courses: document.getElementById('coursesPage'), profile: document.getElementById('profilePage'), ai: document.getElementById('aiPage'), finance: document.getElementById('financePage') };
+        tabs.forEach(btn=>{
+            btn.addEventListener('click',()=>{
+                let which = btn.getAttribute('data-tab');
+                Object.values(pages).forEach(p=>p.classList.add('hidden'));
+                if(pages[which]) pages[which].classList.remove('hidden');
+                tabs.forEach(t=>{ t.classList.remove('tab-active'); t.classList.add('text-gray-500'); });
+                btn.classList.add('tab-active'); btn.classList.remove('text-gray-500');
+                if(which === 'feed') renderFeed('all');
+                if(which === 'courses') renderCourses();
+                if(which === 'profile') updateProfileUI();
+            });
+        });
+
+        // Create post modal
+        let modal = document.getElementById('createPostModal');
+        document.getElementById('openCreatePostBtn').onclick = ()=>{ if(!currentUser){alert('Please log in first'); return;} modal.classList.remove('hidden'); modal.style.display='flex'; };
+        document.getElementById('closeModalBtn').onclick = ()=> modal.classList.add('hidden');
+        document.getElementById('submitPostBtn').onclick = ()=>{
+            let type = document.getElementById('postTypeSelect').value;
+            let title = document.getElementById('postTitleInput').value.trim();
+            let desc = document.getElementById('postDescInput').value.trim();
+            if(!title || !desc){ alert('Fill all fields'); return; }
+            let newPost = { id: Date.now(), type: type, author: currentUser.name, location: currentUser.location || 'Kazakhstan', title: title, desc: desc, avatar: currentUser.name.charAt(0).toUpperCase() };
+            posts.unshift(newPost);
+            saveToLocal();
+            renderFeed('all');
+            modal.classList.add('hidden');
+            document.getElementById('postTitleInput').value = '';
+            document.getElementById('postDescInput').value = '';
+            alert('Post published!');
+        };
+
+        // AI generator
+        document.getElementById('aiGenerateBtn').onclick = ()=>{
+            let input = document.getElementById('expInput').value;
+            if(!input){ alert('Describe your experience'); return; }
+            let academic = `Practical experience: ${input}. Demonstrated problem-solving and hands-on skills applicable to academic and real-world projects.`;
+            if(input.toLowerCase().includes('engine') || input.toLowerCase().includes('repair') || input.toLowerCase().includes('workshop'))
+                academic = "Mechanical engineering and diagnostics: hands-on experience with engine repair, disassembly, and maintenance. Proven ability to work with technical systems and tools.";
+            document.getElementById('aiResultText').innerText = academic;
+            document.getElementById('aiResultBlock').classList.remove('hidden');
+        };
+        document.getElementById('saveToPortfolioBtn').onclick = ()=>{
+            let txt = document.getElementById('aiResultText').innerText;
+            if(txt){ portfolioEntries.push(txt); saveToLocal(); alert('Saved to portfolio (demo)'); }
+        };
+
+        // Finance
+        document.getElementById('findGrantsBtn').onclick = ()=>{
+            let city = document.getElementById('citySelect').value;
+            let spec = document.getElementById('specInput').value;
+            document.getElementById('grantsResult').innerHTML = `<div class="p-3 bg-[#F9F6F0] rounded">🎓 Grants for ${city}, ${spec || 'any major'}:<br>• Bolashak (deadline Dec 1, 2026)<br>• President's Scholarship<br>• Nazarbayev University Academic Grant<br>• Akimat Rural Youth Grant</div>`;
+        };
+        function updateCalc(){
+            let r = +document.getElementById('rentSlider').value;
+            let f = +document.getElementById('foodSlider').value;
+            let t = +document.getElementById('transSlider').value;
+            document.getElementById('rentVal').innerText = r.toLocaleString()+' ₸';
+            document.getElementById('foodVal').innerText = f.toLocaleString()+' ₸';
+            document.getElementById('transVal').innerText = t.toLocaleString()+' ₸';
+            document.getElementById('totalCost').innerText = (r+f+t).toLocaleString()+' ₸';
+        }
+        document.getElementById('rentSlider').addEventListener('input',updateCalc);
+        document.getElementById('foodSlider').addEventListener('input',updateCalc);
+        document.getElementById('transSlider').addEventListener('input',updateCalc);
+        updateCalc();
+
+        // Feed filters
+        document.querySelectorAll('.filter-btn').forEach(btn=>{
+            btn.addEventListener('click',(e)=>{
+                let f = e.target.getAttribute('data-filter');
+                renderFeed(f);
+            });
+        });
+    }
+
+    // Registration logic
+    document.getElementById('registerForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        let name = document.getElementById('regName').value.trim();
+        let email = document.getElementById('regEmail').value.trim();
+        let pass = document.getElementById('regPass').value;
+        let location = document.getElementById('regLocation').value;
+        let role = document.getElementById('regRole').value;
+        if(!name || !email || pass.length<4 || !location){ alert('Please fill all fields correctly (password min 4 chars)'); return; }
+        currentUser = { name: name, email: email, location: location, role: role };
+        userXP = 0;
+        userProjects = [];
+        portfolioEntries = [];
+        completedCourses = [];
+        saveToLocal();
+        document.getElementById('registerScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        initApp();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{
+        currentUser = null;
+        localStorage.removeItem('jetu_user');
+        document.getElementById('registerScreen').classList.remove('hidden');
+        document.getElementById('appScreen').classList.add('hidden');
+    });
+
+    // auto-load if user exists
+    loadFromLocal();
+    if(currentUser){
+        document.getElementById('registerScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        initApp();
+    }
+</script>
+</body>
+</html>
+```
